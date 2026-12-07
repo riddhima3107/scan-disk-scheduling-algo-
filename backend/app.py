@@ -5,8 +5,9 @@ import json
 import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-FRONTEND_DIR = os.path.join(BASE_DIR, "..", "frontend")
-C_PROGRAM = os.path.join(BASE_DIR, "scan.exe")
+FRONTEND_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "frontend"))
+C_EXECUTABLE = "scan.exe" if os.name == "nt" else "scan"
+C_PROGRAM = os.path.join(BASE_DIR, C_EXECUTABLE)
 
 app = Flask(__name__, static_folder=FRONTEND_DIR,
             static_url_path="")
@@ -67,7 +68,7 @@ def run_scan():
     except (KeyError, ValueError, TypeError):
         return jsonify({"error": "Invalid input"}), 400
     except FileNotFoundError:
-        return jsonify({"error": "C program not compiled. Run gcc scan.c -o scan.exe"}), 500
+        return jsonify({"error": f"C program not compiled. Expected {C_EXECUTABLE}."}), 500
     except subprocess.CalledProcessError:
         return jsonify({"error": "C program execution failed"}), 500
     except subprocess.TimeoutExpired:
@@ -77,4 +78,4 @@ def run_scan():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
