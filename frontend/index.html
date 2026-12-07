@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#191a16">
+    <title>SCAN Disk Scheduling | Interactive OS Lab</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="page-shell">
+        <header class="hero">
+            <div class="lab-badge"><span class="badge-dot"></span> INTERACTIVE OS LAB</div>
+            <h1>SCAN Disk <span>Scheduling</span></h1>
+            <p class="hero-copy">Follow the elevator algorithm as it sweeps across the disk, servicing requests along the way.</p>
+            <div class="hero-meta"><span class="meta-line"></span> OPERATING SYSTEMS <span class="meta-divider">/</span> DISK SCHEDULING</div>
+        </header>
+
+        <section class="stats-grid" aria-label="Live disk statistics">
+            <article class="stat-card">
+                <span class="stat-label">HEAD POSITION</span>
+                <strong id="statHead" class="stat-value blue-value">50</strong>
+                <span class="stat-note">current cylinder</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">DIRECTION</span>
+                <strong id="statDirection" class="stat-value yellow-value">RIGHT</strong>
+                <span class="stat-note">sweep direction</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">NOW SERVICING</span>
+                <strong id="statNow" class="stat-value">—</strong>
+                <span class="stat-note">active request</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">COMPLETED</span>
+                <strong id="statCompleted" class="stat-value green-value">0</strong>
+                <span class="stat-note" id="completedNote">of 7 requests</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">HEAD MOVEMENT</span>
+                <strong id="statMovement" class="stat-value blue-value">0</strong>
+                <span class="stat-note">cylinders travelled</span>
+            </article>
+        </section>
+
+        <section class="panel visualization-panel" aria-labelledby="visualizationTitle">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">LIVE DISK MAP</span>
+                    <h2 id="visualizationTitle">The disk surface</h2>
+                </div>
+                <span id="stepCounter" class="step-counter">STEP 1 / 9</span>
+            </div>
+
+            <div class="disk-legend" aria-label="Disk map legend">
+                <span><i class="legend-dot head-legend"></i>Disk head</span>
+                <span><i class="legend-dot pending-legend"></i>Pending request</span>
+                <span><i class="legend-dot serviced-legend"></i>Serviced</span>
+                <span><i class="legend-dot boundary-legend"></i>Boundary</span>
+            </div>
+
+            <div class="track-scroll">
+                <div class="track-visual" id="trackVisual" aria-label="Disk cylinders and request positions">
+                    <div class="track-cylinder"></div>
+                    <div class="track-inner-rail"></div>
+                    <svg id="pathSvg" class="path-svg" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+                        <polyline id="pathLine" points=""></polyline>
+                    </svg>
+                    <div id="markers" class="markers-layer"></div>
+                    <div id="headMarker" class="head-marker" aria-label="Disk head"></div>
+                    <div class="boundary-line boundary-start"></div>
+                    <div class="boundary-line boundary-end"></div>
+                </div>
+                <div id="trackLabels" class="track-labels" aria-hidden="true"></div>
+            </div>
+            <div class="track-status">
+                <span id="positionText">HEAD AT CYLINDER 50</span>
+                <span id="directionText"><span class="direction-arrow">→</span> SWEEPING RIGHT</span>
+            </div>
+
+            <div class="sequence-block">
+                <div class="sequence-heading">
+                    <span class="eyebrow">SERVICE SEQUENCE</span>
+                    <span class="sequence-hint">Follow the head's path</span>
+                </div>
+                <div id="sequence" class="sequence-list" aria-live="polite"></div>
+            </div>
+
+            <div class="controls-panel">
+                <div class="control-buttons">
+                    <button id="playBtn" class="button button-primary" type="button"><span class="button-icon">▶</span> Play</button>
+                    <button id="pauseBtn" class="button button-secondary" type="button"><span class="button-icon">Ⅱ</span> Pause</button>
+                    <button id="resetBtn" class="button button-quiet" type="button"><span class="button-icon">↺</span> Reset</button>
+                    <span class="control-divider"></span>
+                    <button id="previousBtn" class="button button-quiet" type="button" aria-label="Previous step"><span class="button-icon">←</span> Previous</button>
+                    <button id="nextBtn" class="button button-quiet" type="button" aria-label="Next step">Next <span class="button-icon">→</span></button>
+                </div>
+                <label class="speed-control" for="speedSlider">
+                    <span class="speed-label">SPEED</span>
+                    <input id="speedSlider" type="range" min="250" max="1800" step="50" value="900">
+                    <span id="speedValue" class="speed-value">1.0×</span>
+                </label>
+            </div>
+        </section>
+
+        <section class="explanation-panel" aria-labelledby="explanationTitle">
+            <div class="explanation-mark">✳</div>
+            <div>
+                <span class="eyebrow">IN THIS STEP</span>
+                <h2 id="explanationTitle">WHAT IS HAPPENING</h2>
+                <p id="explanation" aria-live="polite">The disk head starts at cylinder 50.</p>
+            </div>
+            <span class="explanation-step" id="explanationStep">01</span>
+        </section>
+
+        <section class="results-section">
+            <div class="section-heading results-heading">
+                <div>
+                    <span class="eyebrow">THE BIG PICTURE</span>
+                    <h2>Run summary</h2>
+                </div>
+                <span class="results-caption">Calculated by the SCAN algorithm</span>
+            </div>
+            <div class="results-grid">
+                <article class="result-card sequence-result">
+                    <span class="result-label">SERVICE SEQUENCE</span>
+                    <div id="resultSequence" class="result-sequence"></div>
+                </article>
+                <article class="result-card">
+                    <span class="result-label">TOTAL HEAD MOVEMENT</span>
+                    <strong id="resultMovement" class="result-value blue-value">—</strong>
+                    <span class="result-unit">cylinders</span>
+                </article>
+                <article class="result-card">
+                    <span class="result-label">AVERAGE MOVEMENT</span>
+                    <strong id="resultAverage" class="result-value yellow-value">—</strong>
+                    <span class="result-unit">per request</span>
+                </article>
+                <article class="result-card">
+                    <span class="result-label">REQUESTS SERVICED</span>
+                    <strong id="resultRequests" class="result-value green-value">—</strong>
+                    <span class="result-unit">requests</span>
+                </article>
+            </div>
+            <p class="algorithm-note"><span class="note-spark">✳</span> <strong>The elevator algorithm.</strong> SCAN moves the disk head in one direction, servicing requests along its path until it reaches the disk boundary. It then reverses direction and sweeps back—much like an elevator serving floors.</p>
+        </section>
+
+        <section class="panel input-panel" aria-labelledby="inputTitle">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">YOUR TURN</span>
+                    <h2 id="inputTitle">Try it yourself</h2>
+                </div>
+                <span class="input-caption">Change the inputs, then run your own sweep.</span>
+            </div>
+            <form id="scanForm" novalidate>
+                <div class="form-grid">
+                    <label class="field-label" for="head">
+                        Initial head position
+                        <span class="field-input-wrap"><span class="field-prefix">⌖</span><input id="head" type="number" min="0" max="99999" value="50" required></span>
+                    </label>
+                    <label class="field-label requests-field" for="requests">
+                        Request queue <span class="field-help">comma-separated cylinders</span>
+                        <span class="field-input-wrap"><span class="field-prefix">[ ]</span><input id="requests" type="text" value="82, 170, 43, 140, 24, 16, 190" required></span>
+                    </label>
+                    <label class="field-label" for="direction">
+                        Initial direction
+                        <span class="field-input-wrap select-wrap"><span class="field-prefix">↗</span>
+                            <select id="direction">
+                                <option value="right">Right</option>
+                                <option value="left">Left</option>
+                            </select>
+                            <span class="select-chevron">⌄</span>
+                        </span>
+                    </label>
+                </div>
+                <input id="diskSize" type="hidden" value="200">
+                <div class="form-actions">
+                    <button id="runBtn" class="button button-primary run-button" type="submit"><span class="button-icon">↗</span> Run my values</button>
+                    <button id="exampleBtn" class="button button-quiet" type="button">Load example <span class="button-icon">↻</span></button>
+                    <p id="errorMessage" class="error-message" role="alert"></p>
+                </div>
+            </form>
+        </section>
+
+        <footer class="page-footer"><span class="footer-line"></span> A LITTLE LAB FOR BIG IDEAS <span class="footer-line"></span></footer>
+    </main>
+    <script src="script.js"></script>
+</body>
+</html>
